@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>আম-কাঁঠাল | ৪ জনের কার্ড গেম</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#fff7e8; --card:#ffffff; --ink:#2b2118; --muted:#7a6a58;
+    --aam:#ff9f1a; --aam-bg:#fff0d6;
+    --jam:#7c3aed; --jam-bg:#ede9fe;
+    --lichu:#e11d63; --lichu-bg:#ffe4ef;
+    --kathal:#16a34a; --kathal-bg:#dcfce7;
+    --primary:#f59e0b; --primary-dark:#d97706;
+    --radius:18px;
+  }
+  body{margin:0;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;background:linear-gradient(180deg,#fff7e8,#ffedd5);color:var(--ink);min-height:100vh}
+  .wrap{max-width:560px;margin:0 auto;padding:16px 14px 40px}
+  header{text-align:center;padding:18px 0 6px}
+  header .logo{font-size:44px;line-height:1}
+  header h1{margin:6px 0 2px;font-size:34px;font-weight:700}
+  header p{margin:0;color:var(--muted);font-size:15px}
+  .panel{background:var(--card);border-radius:var(--radius);padding:20px 18px;box-shadow:0 6px 24px rgba(120,72,0,.10);margin-top:16px}
+  label{font-weight:600;font-size:15px;display:block;margin-bottom:6px}
+  input[type=text]{width:100%;padding:13px 14px;font-size:17px;font-family:inherit;border:2px solid #e8dcc8;border-radius:12px;background:#fffdf7;outline:none}
+  input[type=text]:focus{border-color:var(--primary)}
+  input.code{text-transform:uppercase;letter-spacing:3px;text-align:center;font-weight:700;font-size:20px}
+  .btn{display:block;width:100%;padding:14px 16px;margin-top:12px;font-size:17px;font-weight:700;font-family:inherit;border:none;border-radius:14px;cursor:pointer;background:var(--primary);color:#fff;box-shadow:0 4px 0 var(--primary-dark)}
+  .btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--primary-dark)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .btn.secondary{background:#fff;color:var(--ink);border:2px solid #e8dcc8;box-shadow:none}
+  .btn.green{background:#16a34a;box-shadow:0 4px 0 #15803d}
+  .btn.small{width:auto;display:inline-block;padding:9px 16px;font-size:14px;margin-top:0}
+  .divider{display:flex;align-items:center;gap:10px;color:var(--muted);margin:18px 0 4px;font-size:14px}
+  .divider::before,.divider::after{content:"";flex:1;height:1px;background:#e8dcc8}
+  .rules{background:#fffbeb;border:1px dashed #f59e0b;border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.65;margin-top:16px}
+  .rules b{color:#92400e}
+  .err{display:none;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:12px;padding:10px 12px;margin-top:12px;font-size:14.5px}
+  .roomcode{text-align:center;font-size:38px;font-weight:700;letter-spacing:6px;background:#fffbeb;border:2px dashed var(--primary);border-radius:14px;padding:10px;margin:8px 0}
+  .slots{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .slot{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:12px;background:#fffdf7;border:1.5px solid #efe3cc;font-size:16px}
+  .slot.empty{color:var(--muted);border-style:dashed}
+  .slot .num{width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:none}
+  .slot.empty .num{background:#d6c7a8}
+  .waiting{text-align:center;color:var(--muted);margin-top:14px;font-size:15px}
+  .dots::after{content:"";animation:dots 1.2s infinite}
+  @keyframes dots{0%{content:""}33%{content:"."}66%{content:".."}100%{content:"..."}}
+  /* game */
+  .opponents{display:flex;gap:8px;margin-top:14px}
+  .opp{flex:1;background:var(--card);border-radius:14px;padding:10px 6px;text-align:center;box-shadow:0 3px 12px rgba(120,72,0,.08);border:2px solid transparent;min-width:0}
+  .opp.turn{border-color:var(--primary);background:#fffbeb}
+  .opp .oname{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .opp .ocards{display:flex;justify-content:center;gap:3px;margin-top:7px;min-height:34px;flex-wrap:wrap}
+  .back{width:22px;height:32px;border-radius:5px;background:repeating-linear-gradient(45deg,#f59e0b,#f59e0b 5px,#d97706 5px,#d97706 10px);border:1.5px solid #b45309}
+  .opp .ocount{font-size:12.5px;color:var(--muted);margin-top:5px}
+  .banner{text-align:center;margin-top:14px;padding:12px;border-radius:14px;font-size:17px;font-weight:700;background:#fffbeb;border:1.5px solid #fde68a}
+  .banner.myturn{background:#dcfce7;border-color:#86efac;color:#14532d}
+  .notice{text-align:center;color:var(--muted);font-size:14px;margin-top:8px;min-height:20px}
+  .myarea{margin-top:16px}
+  .myarea h3{margin:0 0 8px;font-size:16px}
+  .hand{display:flex;gap:9px;flex-wrap:wrap}
+  .pcard{width:78px;height:112px;border-radius:14px;border:3px solid #e8dcc8;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;transition:transform .12s,border-color .12s;user-select:none;padding:4px}
+  .pcard .em{font-size:36px;line-height:1}
+  .pcard .nm{font-weight:700;font-size:16px}
+  .pcard[data-fruit="aam"]{background:var(--aam-bg);border-color:#fdba74}
+  .pcard[data-fruit="jam"]{background:var(--jam-bg);border-color:#c4b5fd}
+  .pcard[data-fruit="lichu"]{background:var(--lichu-bg);border-color:#f9a8d4}
+  .pcard[data-fruit="kathal"]{background:var(--kathal-bg);border-color:#86efac}
+  .pcard.selected{transform:translateY(-10px) scale(1.05);border-color:var(--ink);box-shadow:0 10px 20px rgba(0,0,0,.15)}
+  .pcard.disabled{cursor:default;opacity:.92}
+  .target{font-size:14px;color:var(--muted);margin-top:10px;text-align:center}
+  .winbox{text-align:center;background:#fef9c3;border:2px solid #facc15;border-radius:16px;padding:18px 14px;margin-top:14px}
+  .winbox .big{font-size:24px;font-weight:700}
+  .reveal{margin-top:12px;text-align:left}
+  .reveal .rrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #fde68a;font-size:15px;flex-wrap:wrap}
+  .minicard{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:8px;font-size:13.5px;font-weight:600;border:1.5px solid #e8dcc8;background:#fff}
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:14px;color:var(--muted)}
+  .topbar button{background:none;border:none;color:#b91c1c;font-family:inherit;font-size:14px;cursor:pointer;font-weight:600}
+  .hidden{display:none!important}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🥭🍈</div>
+    <h1>আম-কাঁঠাল</h1>
+    <p>৪ জনের কার্ড গেম — সবার আগে একই ফলের ৪টা কার্ড মেলাও!</p>
+  </header>
+
+  <!-- HOME -->
+  <div id="screen-home" class="panel">
+    <label for="nameInput">তোমার নাম</label>
+    <input type="text" id="nameInput" placeholder="যেমন: ফাতিন" maxlength="20" autocomplete="off">
+    <button class="btn" id="createBtn">🎲 নতুন রুম বানাও</button>
+    <div class="divider">অথবা বন্ধুর রুমে ঢোকো</div>
+    <label for="codeInput">রুম কোড</label>
+    <input type="text" id="codeInput" class="code" placeholder="ABC12" maxlength="5" autocomplete="off">
+    <button class="btn green" id="joinBtn">রুমে ঢোকো ➜</button>
+    <button class="btn secondary" id="botBtn">🤖 একা খেলো (৩টা বটসহ টেস্ট)</button>
+    <div class="err" id="homeErr"></div>
+    <div class="rules">
+      <b>কীভাবে খেলবে?</b><br>
+      ১. একজন <b>নতুন রুম</b> বানাবে, রুম কোড/লিংকটা বাকি ৩ জনকে পাঠাবে।<br>
+      ২. ৪ জন হলেই খেলা <b>অটো শুরু</b> হবে। ১৬টা কার্ড (আম×৪, জাম×৪, লিচু×৪, কাঁঠাল×৪) র‍্যান্ডমভাবে ভাগ হবে — প্রত্যেকে ৪টা করে। নিজের কার্ড শুধু নিজেই দেখতে পারবে।<br>
+      ৩. পালা অনুযায়ী নিজের ১টা কার্ড <b>পরের জনকে পাস</b> করো (১→২→৩→৪→১...)।<br>
+      ৪. সবার আগে <b>একই ফলের ৪টা কার্ড</b> মেলালেই জয়! 🏆
+    </div>
+  </div>
+
+  <!-- LOBBY -->
+  <div id="screen-lobby" class="panel hidden">
+    <div style="text-align:center;font-weight:600">রুম কোড</div>
+    <div class="roomcode" id="roomCodeShow">-----</div>
+    <button class="btn secondary" id="copyBtn">🔗 বন্ধুদের জন্য লিংক কপি করো</button>
+    <div class="slots" id="slots"></div>
+    <div class="waiting">অপেক্ষা করো<span class="dots"></span> <span id="waitCount"></span><br>৪ জন পূরণ হলেই খেলা অটো শুরু হবে</div>
+    <div class="err" id="lobbyErr"></div>
+    <div class="topbar"><span id="lobbyRole"></span><button id="leaveLobbyBtn">রুম ছাড়ো</button></div>
+  </div>
+
+  <!-- GAME -->
+  <div id="screen-game" class="hidden">
+    <div class="topbar"><span id="gameRoomInfo"></span><button id="leaveGameBtn">খেলা ছাড়ো</button></div>
+    <div class="opponents" id="opponents"></div>
+    <div class="banner" id="turnBanner">খেলা শুরু হচ্ছে...</div>
+    <div class="notice" id="notice"></div>
+    <div id="winArea"></div>
+    <div class="myarea">
+      <h3 id="myHandTitle">আমার কার্ড</h3>
+      <div class="hand" id="hand"></div>
+      <button class="btn" id="passBtn" disabled>কার্ড বেছে পাস করো</button>
+      <div class="target">🎯 লক্ষ্য: একই ফলের <b>৪টা</b> কার্ড মেলাও (আম / জাম / লিচু / কাঁঠাল)</div>
+    </div>
+  </div>
+
+  <footer>আম-কাঁঠাল গেম • ৪টা ডিভাইসে একই লিংক খুলে খেলো</footer>
+</div>
+
+<script>
+"use strict";
+/* ============ ধ্রুবক ============ */
+const FRUITS = [
+  {id:"aam",    name:"আম",    emoji:"🥭"},
+  {id:"jam",    name:"জাম",   emoji:"🍇"},
+  {id:"lichu",  name:"লিচু",  emoji:"🍒"},
+  {id:"kathal", name:"কাঁঠাল", emoji:"🍈"},
+];
+const FRUIT_MAP = Object.fromEntries(FRUITS.map(f=>[f.id,f]));
+const PEER_PREFIX = "aamkathal-";
+const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+/* ============ ছোট সাহায্যকারী ============ */
+const $ = id => document.getElementById(id);
+function showErr(id,msg){ const e=$(id); e.textContent=msg; e.style.display=msg?"block":"none"; }
+function makeCode(){ let s=""; const a=new Uint32Array(5); crypto.getRandomValues(a); for(let i=0;i<5;i++) s+=CODE_CHARS[a[i]%CODE_CHARS.length]; return s; }
+function buildDeck(){
+  const deck=[];
+  for(const f of FRUITS) for(let i=1;i<=4;i++) deck.push({id:f.id+"-"+i, fruit:f.id});
+  return deck;
+}
+function shuffle(arr){
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const r=new Uint32Array(1); crypto.getRandomValues(r);
+    const j=r[0]%(i+1); [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+function isWin(hand){ return hand.length===4 && hand.every(c=>c.fruit===hand[0].fruit); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* ============ গ্লোবাল অবস্থা ============ */
+let mode = null;            // 'host' | 'guest' | 'bot'
+let peer = null;
+let hostConn = null;        // guest -> host connection
+let roomCode = "";
+let myName = "";
+let myIndex = -1;
+let selectedCardId = null;
+let currentState = null;    // সর্বশেষ রেন্ডার করা অবস্থা
+let botTimer = null;
+
+/* Host-এর authoritative অবস্থা */
+let H = null; // {players:[{peerId,name,conn,hand,connected}], phase, turn, winner, lastPass, notice}
+
+/* Bot mode-এর অবস্থা */
+let B = null; // একই আকার, conn নেই
+
+function newGameState(playerNames){
+  return {
+    players: playerNames.map(n=>({name:n, hand:[], connected:true, peerId:null, conn:null})),
+    phase:"lobby", turn:0, winner:null, lastPass:null, notice:""
+  };
+}
+function dealCards(G){
+  const deck = shuffle(buildDeck());
+  G.players.forEach((p,i)=>{ p.hand = deck.slice(i*4, i*4+4); });
+  G.turn = 0; G.winner = null; G.lastPass = null; G.phase = "playing"; G.notice = "কার্ড ভাগ হয়ে গেছে! প্রথম পালা "+G.players[0].name+"-এর।";
+  // ডিলেই কেউ জিতে গেলে
+  for(let i=0;i<G.players.length;i++){
+    if(isWin(G.players[i].hand)){ G.phase="finished"; G.winner={index:i, fruit:G.players[i].hand[0].fruit}; break; }
+  }
+}
+/* পাসের মূল লজিক — host ও bot দুটোতেই ব্যবহৃত হয়। সফল হলে true */
+function applyPass(G, fromIdx, cardId){
+  if(G.phase!=="playing") return false;
+  if(fromIdx!==G.turn) return false;
+  const from = G.players[fromIdx];
+  const ci = from.hand.findIndex(c=>c.id===cardId);
+  if(ci<0) return false;
+  const toIdx = (fromIdx+1)%G.players.length;
+  const to = G.players[toIdx];
+  const [card] = from.hand.splice(ci,1);
+  to.hand.push(card);
+  G.lastPass = {from:fromIdx, to:toIdx};
+  G.notice = from.name+" → "+to.name+"-কে ১টা কার্ড পাস করলো।";
+  // পাসের পর পাসদাতার হাতে ৪টা একই ফল?
+  if(isWin(from.hand)){ G.phase="finished"; G.winner={index:fromIdx, fruit:from.hand[0].fruit}; return true; }
+  // গ্রহীতার হাতে ঠিক ৪টা হয়ে সব একই ফল? (প্লেয়ার ১-এর ক্ষেত্রে)
+  if(isWin(to.hand)){ G.phase="finished"; G.winner={index:toIdx, fruit:to.hand[0].fruit}; return true; }
+  G.turn = toIdx;
+  return true;
+}
+function personalizedState(G, idx){
+  return {
+    type:"state",
+    phase:G.phase,
+    roomCode: roomCode,
+    myIndex: idx,
+    players: G.players.map(p=>({name:p.name, count:p.hand.length, connected:p.connected})),
+    myHand: G.players[idx] ? G.players[idx].hand.slice() : [],
+    turn: G.turn,
+    notice: G.notice||"",
+    lastPass: G.lastPass,
+    winner: G.winner ? {
+      index:G.winner.index, fruit:G.winner.fruit,
+      allHands: G.players.map(p=>({name:p.name, hand:p.hand.slice()}))
+    } : null
+  };
+}
+
+/* ============ স্ক্রিন বদল ============ */
+function showScreen(name){
+  ["home","lobby","game"].forEach(s=> $("screen-"+s).classList.toggle("hidden", s!==name));
+  window.scrollTo(0,0);
+}
+
+/* ============ রেন্ডার: লবি ============ */
+function renderLobby(state){
+  $("roomCodeShow").textContent = state.roomCode || roomCode;
+  $("lobbyRole").textContent = mode==="host" ? "তুমি রুমের হোস্ট (প্লেয়ার ১)" : "তুমি এই রুমে যোগ দিয়েছো";
+  const slots = $("slots"); slots.innerHTML="";
+  for(let i=0;i<4;i++){
+    const p = state.players[i];
+    const d=document.createElement("div");
+    d.className="slot"+(p?"":" empty");
+    d.innerHTML = `<span class="num">${i+1}</span><span>${p?esc(p.name)+(i===state.myIndex?" (তুমি)":""):"অপেক্ষা... খালি জায়গা"}</span>`;
+    slots.appendChild(d);
+  }
+  $("waitCount").textContent = `(${state.players.length}/৪ জন এসেছে)`;
+  showScreen("lobby");
+}
+
+/* ============ রেন্ডার: খেলা ============ */
+function renderGame(state){
+  currentState = state;
+  myIndex = state.myIndex;
+  $("gameRoomInfo").textContent = "রুম: "+(state.roomCode||roomCode)+(mode==="bot"?" • বট মোড":"");
+  // প্রতিপক্ষরা (আমি বাদে, পালার ক্রমে)
+  const opp = $("opponents"); opp.innerHTML="";
+  const order=[];
+  for(let k=1;k<state.players.length;k++) order.push((state.myIndex+k)%state.players.length);
+  for(const i of order){
+    const p=state.players[i];
+    const d=document.createElement("div");
+    d.className="opp"+(state.phase==="playing"&&state.turn===i?" turn":"");
+    let backs=""; for(let b=0;b<p.count;b++) backs+='<span class="back"></span>';
+    d.innerHTML=`<div class="oname">${esc(p.name)}${p.connected?"":" ❌"}</div><div class="ocards">${backs||'<span style="color:#999;font-size:12px">কার্ড নেই</span>'}</div><div class="ocount">${p.count}টা কার্ড (উল্টানো)</div>`;
+    opp.appendChild(d);
+  }
+  // ব্যানার
+  const banner=$("turnBanner");
+  if(state.phase==="finished" && state.winner){
+    banner.textContent = "🏆 খেলা শেষ!";
+    banner.className="banner";
+  } else if(state.turn===state.myIndex){
+    banner.textContent = "✅ এখন তোমার পালা! ১টা কার্ড বেছে পরের জনকে পাস করো।";
+    banner.className="banner myturn";
+  } else {
+    banner.textContent = "⏳ এখন "+state.players[state.turn].name+"-এর পালা... অপেক্ষা করো।";
+    banner.className="banner";
+  }
+  $("notice").textContent = state.notice||"";
+  // জয়
+  const winArea=$("winArea"); winArea.innerHTML="";
+  if(state.phase==="finished" && state.winner){
+    const w=state.winner, wf=FRUIT_MAP[w.fruit];
+    const meWon = w.index===state.myIndex;
+    let revealHtml='<div class="reveal">';
+    for(const ah of w.allHands){
+      revealHtml+=`<div class="rrow"><b>${esc(ah.name)}:</b> `+ah.hand.map(c=>`<span class="minicard">${FRUIT_MAP[c.fruit].emoji} ${FRUIT_MAP[c.fruit].name}</span>`).join("")+"</div>";
+    }
+    revealHtml+="</div>";
+    winArea.innerHTML=`<div class="winbox"><div class="big">${meWon?"🎉 তুমি জিতেছো!":"🏆 "+esc(state.players[w.index].name)+" জিতেছে!"}</div>
+      <div style="margin-top:6px">৪টা ${wf.emoji} ${wf.name} মিলিয়েছে!</div>${revealHtml}
+      <div id="againArea" style="margin-top:12px"></div></div>`;
+    const again=$("againArea");
+    if(mode==="host"||mode==="bot"){
+      const b=document.createElement("button"); b.className="btn green"; b.textContent="🔄 আবার খেলো (নতুন করে কার্ড ভাগ)";
+      b.onclick=()=>{ if(mode==="host"){ dealCards(H); broadcastHost(); } else { startBotGame(); } };
+      again.appendChild(b);
+    } else {
+      again.innerHTML='<span style="color:#7a6a58">হোস্ট আবার খেলা শুরু করলে এখানে নতুন কার্ড আসবে...</span>';
+    }
+  }
+  // আমার হাত
+  $("myHandTitle").textContent = "আমার কার্ড ("+state.myHand.length+"টা) — "+state.players[state.myIndex].name;
+  const handEl=$("hand"); handEl.innerHTML="";
+  const myTurn = state.phase==="playing" && state.turn===state.myIndex;
+  // একই ফল পাশাপাশি সাজিয়ে দেখাও (নিজের সুবিধার জন্য)
+  const sorted = state.myHand.slice().sort((a,b)=> FRUITS.findIndex(f=>f.id===a.fruit)-FRUITS.findIndex(f=>f.id===b.fruit));
+  if(selectedCardId && !state.myHand.some(c=>c.id===selectedCardId)) selectedCardId=null;
+  for(const c of sorted){
+    const f=FRUIT_MAP[c.fruit];
+    const d=document.createElement("div");
+    d.className="pcard"+(selectedCardId===c.id?" selected":"")+(myTurn?"":" disabled");
+    d.dataset.fruit=c.fruit;
+    d.innerHTML=`<span class="em">${f.emoji}</span><span class="nm">${f.name}</span>`;
+    if(myTurn) d.onclick=()=>{ selectedCardId = selectedCardId===c.id?null:c.id; renderGame(currentState); };
+    handEl.appendChild(d);
+  }
+  const passBtn=$("passBtn");
+  const nextName = state.players[(state.myIndex+1)%state.players.length].name;
+  if(state.phase!=="playing"){ passBtn.disabled=true; passBtn.textContent="খেলা শেষ"; }
+  else if(!myTurn){ passBtn.disabled=true; passBtn.textContent="অন্যের পালা চলছে..."; }
+  else if(!selectedCardId){ passBtn.disabled=true; passBtn.textContent="আগে ১টা কার্ড বাছো"; }
+  else { passBtn.disabled=false; passBtn.textContent="➜ "+nextName+"-কে এই কার্ডটা পাস করো"; }
+  showScreen("game");
+}
+function renderState(state){
+  if(state.phase==="lobby") renderLobby(state); else renderGame(state);
+}
+
+/* ============ HOST ============ */
+function broadcastHost(){
+  if(!H) return;
+  H.players.forEach((p,i)=>{
+    const st = personalizedState(H,i);
+    if(i===0){ renderState(st); }
+    else if(p.conn && p.conn.open){ try{ p.conn.send(st); }catch(e){} }
+  });
+}
+function startHost(name){
+  mode="host"; myName=name;
+  roomCode = makeCode();
+  H = newGameState([name]);
+  H.players[0].peerId = PEER_PREFIX+roomCode.toLowerCase();
+  peer = new Peer(H.players[0].peerId);
+  peer.on("open", ()=>{ broadcastHost(); });
+  peer.on("error", err=>{
+    if(err && err.type==="unavailable-id"){ // কোড ধাক্কা খেলে নতুন কোড
+      try{peer.destroy();}catch(e){}
+      startHost(name); return;
+    }
+    showErr("homeErr","সংযোগে সমস্যা: "+(err&&err.message?err.message:err)+" — ইন্টারনেট দেখে আবার চেষ্টা করো।");
+  });
+  peer.on("connection", conn=>{
+    conn.on("open", ()=>{
+      conn.on("data", data=>{
+        if(!data||typeof data!=="object") return;
+        if(data.type==="join"){
+          const gname = String(data.name||"খেলোয়াড়").trim().slice(0,20)||"খেলোয়াড়";
+          if(H.phase!=="lobby"){ conn.send({type:"error",msg:"খেলা ইতিমধ্যে শুরু হয়ে গেছে। পরের ম্যাচের জন্য অপেক্ষা করো।"}); setTimeout(()=>conn.close(),400); return; }
+          if(H.players.length>=4){ conn.send({type:"error",msg:"রুম ভর্তি! ৪ জন হয়ে গেছে।"}); setTimeout(()=>conn.close(),400); return; }
+          H.players.push({name:gname, hand:[], connected:true, peerId:conn.peer, conn:conn});
+          conn._playerIndex = H.players.length-1;
+          if(H.players.length===4){ dealCards(H); }
+          broadcastHost();
+        } else if(data.type==="pass"){
+          const idx = conn._playerIndex;
+          if(typeof idx==="number" && applyPass(H, idx, data.cardId)) broadcastHost();
+        }
+      });
+      conn.on("close", ()=>{
+        const idx = conn._playerIndex;
+        if(typeof idx!=="number"||!H.players[idx]) return;
+        if(H.phase==="lobby"){
+          H.players.splice(idx,1);
+          H.players.forEach((p,i)=>{ if(p.conn) p.conn._playerIndex=i; });
+          broadcastHost();
+        } else {
+          H.players[idx].connected=false;
+          H.notice = H.players[idx].name+" সংযোগ হারিয়েছে ❌ খেলা আটকে থাকতে পারে।";
+          broadcastHost();
+        }
+      });
+    });
+  });
+  // হোস্টের নিজের লবি তৎক্ষণাৎ দেখাও
+  renderLobby(personalizedState(H,0));
+}
+
+/* ============ GUEST ============ */
+function startGuest(name, code){
+  mode="guest"; myName=name; roomCode=code.toUpperCase();
+  peer = new Peer();
+  let joined=false;
+  peer.on("open", ()=>{
+    hostConn = peer.connect(PEER_PREFIX+roomCode.toLowerCase(), {reliable:true});
+    hostConn.on("open", ()=>{
+      hostConn.send({type:"join", name:name});
+      joined=true;
+    });
+    hostConn.on("data", data=>{
+      if(!data) return;
+      if(data.type==="error"){ showErr("homeErr", data.msg); showScreen("home"); try{peer.destroy();}catch(e){} return; }
+      if(data.type==="state"){ renderState(data); }
+    });
+    hostConn.on("close", ()=>{
+      if(currentState && currentState.phase!=="finished"){
+        $("notice").textContent="হোস্টের সংযোগ ছিন্ন হয়ে গেছে ❌ আবার ঢুকতে পেজ রিলোড করো।";
+      }
+    });
+    hostConn.on("error", ()=>{ showErr("homeErr","রুমে ঢোকা গেল না। কোডটা ঠিক আছে কিনা দেখো, হোস্ট অনলাইনে আছে কিনা নিশ্চিত হও।"); });
+    setTimeout(()=>{ if(!joined){ showErr("homeErr","রুমে ঢোকা গেল না। কোডটা ঠিক আছে কিনা দেখো, হোস্ট অনলাইনে আছে কিনা নিশ্চিত হও।"); } }, 9000);
+  });
+  peer.on("error", err=>{ showErr("homeErr","সংযোগে সমস্যা: "+(err&&err.message?err.message:err)); });
+  // অপেক্ষার স্ক্রিন
+  renderLobby({roomCode:roomCode, myIndex:-1, players:[{name:name,count:0,connected:true}]});
+  $("waitCount").textContent="(রুমে ঢুকছো...)";
+}
+
+/* ============ BOT MODE (একা টেস্ট) ============ */
+function startBotGame(){
+  mode="bot"; roomCode="BOT";
+  const me = ($("nameInput").value||"").trim().slice(0,20)||"তুমি";
+  myName=me;
+  B = newGameState([me,"বট ১ 🤖","বট ২ 🤖","বট ৩ 🤖"]);
+  dealCards(B);
+  renderState(personalizedState(B,0));
+  scheduleBot();
+}
+function botChooseCard(hand){
+  // সবচেয়ে বেশি থাকা ফল ধরে রাখো, অন্য ফলের কার্ড পাস করো
+  const counts={}; hand.forEach(c=>counts[c.fruit]=(counts[c.fruit]||0)+1);
+  let best=null,bestN=-1;
+  for(const k in counts){ if(counts[k]>bestN){bestN=counts[k];best=k;} }
+  const others = hand.filter(c=>c.fruit!==best);
+  const pool = others.length?others:hand;
+  return pool[Math.floor(Math.random()*pool.length)].id;
+}
+function scheduleBot(){
+  clearTimeout(botTimer);
+  if(mode!=="bot"||!B||B.phase!=="playing") return;
+  if(B.turn===0) return;
+  botTimer=setTimeout(()=>{
+    if(mode!=="bot"||!B||B.phase!=="playing") return;
+    const idx=B.turn;
+    applyPass(B, idx, botChooseCard(B.players[idx].hand));
+    renderState(personalizedState(B,0));
+    scheduleBot();
+  }, 900);
+}
+
+/* ============ বাটন ও ইভেন্ট ============ */
+$("createBtn").onclick=()=>{
+  const name=($("nameInput").value||"").trim();
+  if(!name){ showErr("homeErr","আগে তোমার নাম লেখো।"); return; }
+  showErr("homeErr",""); startHost(name.slice(0,20));
+};
+$("joinBtn").onclick=()=>{
+  const name=($("nameInput").value||"").trim();
+  const code=($("codeInput").value||"").trim().toUpperCase();
+  if(!name){ showErr("homeErr","আগে তোমার নাম লেখো।"); return; }
+  if(code.length!==5){ showErr("homeErr","৫ অক্ষরের রুম কোড লেখো।"); return; }
+  showErr("homeErr",""); startGuest(name.slice(0,20), code);
+};
+$("botBtn").onclick=()=>{ showErr("homeErr",""); startBotGame(); };
+$("passBtn").onclick=()=>{
+  if(!selectedCardId) return;
+  const cardId=selectedCardId; selectedCardId=null;
+  if(mode==="host"){ if(applyPass(H,0,cardId)) broadcastHost(); }
+  else if(mode==="guest"){ if(hostConn&&hostConn.open) hostConn.send({type:"pass",cardId:cardId}); }
+  else if(mode==="bot"){ if(applyPass(B,0,cardId)){ renderState(personalizedState(B,0)); scheduleBot(); } }
+};
+$("copyBtn").onclick=async()=>{
+  const link = location.origin+location.pathname+"?room="+roomCode;
+  try{ await navigator.clipboard.writeText(link); $("copyBtn").textContent="✅ লিংক কপি হয়েছে! বন্ধুদের পাঠাও"; }
+  catch(e){ prompt("এই লিংকটা কপি করে বন্ধুদের পাঠাও:", link); }
+  setTimeout(()=>$("copyBtn").textContent="🔗 বন্ধুদের জন্য লিংক কপি করো",2500);
+};
+function leaveAll(){ try{ if(peer) peer.destroy(); }catch(e){} location.href=location.pathname; }
+$("leaveLobbyBtn").onclick=leaveAll;
+$("leaveGameBtn").onclick=leaveAll;
+
+/* URL-এ ?room= থাকলে কোড বসিয়ে দাও */
+(function(){
+  const q=new URLSearchParams(location.search);
+  const r=q.get("room");
+  if(r){ $("codeInput").value=r.toUpperCase().slice(0,5); $("nameInput").focus(); }
+  const saved=localStorage.getItem("aamkathal-name");
+  if(saved) $("nameInput").value=saved;
+  $("nameInput").addEventListener("change",e=>localStorage.setItem("aamkathal-name",e.target.value.trim()));
+})();
+</script>
+</body>
+</html>
