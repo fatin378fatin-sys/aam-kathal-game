@@ -9,13 +9,20 @@ const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 
 let sql = null;
-if (process.env.DATABASE_URL) {
-  sql = neon(process.env.DATABASE_URL);
+function getSql() {
+  if (sql) return sql;
+  const raw = process.env.DATABASE_URL;
+  if (!raw) return null;
+  // কপি-পেস্টে আসা বাড়তি স্পেস/কোটেশন সরিয়ে নেওয়া
+  const clean = raw.trim().replace(/^["']+|["']+$/g, "").trim();
+  sql = neon(clean);
+  return sql;
 }
 const memStore = new Map(); // code -> {state, version}
 let tableReady = false;
 
 async function ensureTable() {
+  const sql = getSql();
   if (!sql || tableReady) return;
   await sql`CREATE TABLE IF NOT EXISTS game_rooms (
     code TEXT PRIMARY KEY,
@@ -27,6 +34,7 @@ async function ensureTable() {
 }
 
 async function dbGet(code) {
+  const sql = getSql();
   if (!sql) {
     const r = memStore.get(code);
     return r ? { state: structuredClone(r.state), version: r.version } : null;
@@ -38,6 +46,7 @@ async function dbGet(code) {
 }
 
 async function dbCreate(code, state) {
+  const sql = getSql();
   if (!sql) {
     if (memStore.has(code)) return false;
     memStore.set(code, { state: structuredClone(state), version: 0 });
@@ -52,6 +61,7 @@ async function dbCreate(code, state) {
 
 // optimistic concurrency: version মিললেই আপডেট
 async function dbUpdate(code, state, version) {
+  const sql = getSql();
   if (!sql) {
     const r = memStore.get(code);
     if (!r || r.version !== version) return false;
@@ -232,6 +242,10 @@ export default async function handler(req, res) {
 
     return res.status(400).json({ ok: false, error: "অজানা অ্যাকশন।" });
   } catch (e) {
-    return res.status(500).json({ ok: false, error: "সার্ভারে সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করো।" });
+    console.error("game api error:", e);
+    const detail = String((e && e.message) || e || "")
+      .replace(/postgres(ql)?:\/\/[^\s"']+/gi, "[redacted]")
+      .slice(0, 200);
+    return res.status(500).json({ ok: false, error: "সার্ভারে সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করো।", detail });
   }
 }
